@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mini LMS</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial, sans-serif;
+}
+
+body{
+    background:#f4f6f9;
+    padding:20px;
+}
+
+.container{
+    max-width:1000px;
+    margin:auto;
+}
+
+h1{
+    margin-bottom:20px;
+}
+
+.card{
+    background:white;
+    border-radius:12px;
+    padding:20px;
+    margin-bottom:20px;
+    box-shadow:0 2px 10px rgba(0,0,0,0.08);
+}
+
+input{
+    padding:10px;
+    border:1px solid #ddd;
+    border-radius:8px;
+    width:100%;
+}
+
+button{
+    border:none;
+    padding:10px 15px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+.primary{
+    background:#2563eb;
+    color:white;
+}
+
+.danger{
+    background:#dc2626;
+    color:white;
+}
+
+.success{
+    background:#16a34a;
+    color:white;
+}
+
+.course{
+    border:1px solid #e5e7eb;
+    border-radius:12px;
+    padding:15px;
+    margin-top:15px;
+}
+
+.course-header{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    flex-wrap:wrap;
+}
+
+.lesson{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    margin-top:10px;
+}
+
+.progress{
+    width:100%;
+    background:#e5e7eb;
+    height:12px;
+    border-radius:20px;
+    overflow:hidden;
+    margin-top:10px;
+}
+
+.progress-bar{
+    height:100%;
+    background:#16a34a;
+}
+
+.small{
+    font-size:14px;
+    color:#666;
+    margin-top:5px;
+}
+
+.add-lesson{
+    display:flex;
+    gap:10px;
+    margin-top:15px;
+}
+
+.add-lesson input{
+    flex:1;
+}
+
+.stats{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+    gap:15px;
+}
+
+.stat{
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    text-align:center;
+    box-shadow:0 2px 10px rgba(0,0,0,0.08);
+}
+
+.stat h2{
+    color:#2563eb;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+<h1>📚 Mini LMS</h1>
+
+<div class="stats">
+    <div class="stat">
+        <h2 id="coursesCount">0</h2>
+        <p>Курсов</p>
+    </div>
+
+    <div class="stat">
+        <h2 id="lessonsCount">0</h2>
+        <p>Уроков</p>
+    </div>
+
+    <div class="stat">
+        <h2 id="completedCount">0</h2>
+        <p>Завершено</p>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Создать курс</h3>
+    <br>
+
+    <input
+        type="text"
+        id="courseInput"
+        placeholder="Например: Изучение ChatGPT"
+    >
+
+    <br><br>
+
+    <button class="primary" onclick="addCourse()">
+        Добавить курс
+    </button>
+</div>
+
+<div id="courses"></div>
+
+</div>
+
+<script>
+
+let courses =
+JSON.parse(localStorage.getItem("mini_lms")) || [];
+
+function save(){
+    localStorage.setItem(
+        "mini_lms",
+        JSON.stringify(courses)
+    );
+}
+
+function addCourse(){
+
+    const input =
+    document.getElementById("courseInput");
+
+    const name =
+    input.value.trim();
+
+    if(!name) return;
+
+    courses.push({
+        id:Date.now(),
+        name:name,
+        lessons:[]
+    });
+
+    input.value="";
+
+    save();
+    render();
+}
+
+function deleteCourse(id){
+
+    if(!confirm("Удалить курс?"))
+        return;
+
+    courses =
+    courses.filter(c=>c.id!==id);
+
+    save();
+    render();
+}
+
+function addLesson(courseId){
+
+    const input =
+    document.getElementById(
+        "lesson-"+courseId
+    );
+
+    const title =
+    input.value.trim();
+
+    if(!title) return;
+
+    const course =
+    courses.find(
+        c=>c.id===courseId
+    );
+
+    course.lessons.push({
+        id:Date.now(),
+        title:title,
+        done:false
+    });
+
+    input.value="";
+
+    save();
+    render();
+}
+
+function toggleLesson(
+    courseId,
+    lessonId
+){
+
+    const course =
+    courses.find(
+        c=>c.id===courseId
+    );
+
+    const lesson =
+    course.lessons.find(
+        l=>l.id===lessonId
+    );
+
+    lesson.done =
+    !lesson.done;
+
+    save();
+    render();
+}
+
+function renderStats(){
+
+    let lessons = 0;
+    let completed = 0;
+
+    courses.forEach(course=>{
+
+        lessons +=
+        course.lessons.length;
+
+        completed +=
+        course.lessons.filter(
+            l=>l.done
+        ).length;
+    });
+
+    document.getElementById(
+        "coursesCount"
+    ).textContent =
+    courses.length;
+
+    document.getElementById(
+        "lessonsCount"
+    ).textContent =
+    lessons;
+
+    document.getElementById(
+        "completedCount"
+    ).textContent =
+    completed;
+}
+
+function render(){
+
+    renderStats();
+
+    const container =
+    document.getElementById(
+        "courses"
+    );
+
+    container.innerHTML="";
+
+    courses.forEach(course=>{
+
+        const total =
+        course.lessons.length;
+
+        const done =
+        course.lessons.filter(
+            l=>l.done
+        ).length;
+
+        const percent =
+        total
+        ? Math.round(
+            done/total*100
+          )
+        : 0;
+
+        const lessonsHtml =
+        course.lessons.map(
+        lesson=>`
+
+        <div class="lesson">
+
+            <input
+                type="checkbox"
+                ${lesson.done?"checked":""}
+                onchange="
+                toggleLesson(
+                ${course.id},
+                ${lesson.id}
+                )">
+
+            <span style="
+            ${lesson.done
+            ?'text-decoration:line-through;color:gray;'
+            :''}
+            ">
+            ${lesson.title}
+            </span>
+
+        </div>
+
+        `).join("");
+
+        container.innerHTML += `
+
+        <div class="course">
+
+            <div class="course-header">
+
+                <div>
+                    <h3>${course.name}</h3>
+
+                    <div class="small">
+                        Прогресс:
+                        ${percent}%
+                    </div>
+                </div>
+
+                <button
+                    class="danger"
+                    onclick="
+                    deleteCourse(
+                    ${course.id}
+                    )">
+                    Удалить
+                </button>
+
+            </div>
+
+            <div class="progress">
+                <div
+                    class="progress-bar"
+                    style="
+                    width:${percent}%
+                    ">
+                </div>
+            </div>
+
+            ${lessonsHtml}
+
+            <div class="add-lesson">
+
+                <input
+                    id="lesson-${course.id}"
+                    placeholder="
+                    Новый урок">
+
+                <button
+                    class="success"
+                    onclick="
+                    addLesson(
+                    ${course.id}
+                    )">
+
+                    Добавить
+
+                </button>
+
+            </div>
+
+        </div>
+
+        `;
+    });
+}
+
+render();
+
+</script>
+
+</body>
+</html>
